@@ -171,3 +171,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Ativar o Ambiente virtual--> source .venv/bin/activate
+# Para desativar o Ambiente--> deactivate
+# Para rodar o código dentro da pasta--> streamlit run src/app.py
