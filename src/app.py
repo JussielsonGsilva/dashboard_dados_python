@@ -2,6 +2,11 @@ import plotly.express as px
 import streamlit as st
 import pandas as pd
 
+# Rótulo da opção que desliga o filtro e mostra a base inteira.
+# Fica numa constante porque é usado no filtro, na decisão de filtragem
+# e nos rótulos dos indicadores.
+OPCAO_TODAS = "Todas as categorias"
+
 
 def carregar_dados():
     """
@@ -22,13 +27,23 @@ def main():
     # -------------------------------
     # FILTRO — Selecionar Categoria
     # -------------------------------
-    categorias = df["categoria"].unique()
+    # "Todas as categorias" vem primeiro e é o padrão ao abrir o painel.
+    # Sem essa opção, os indicadores e o gráfico "por categoria" trabalhariam
+    # sempre sobre uma única categoria — a que o próprio usuário escolheu — e
+    # não comparariam nada.
+    categorias = [OPCAO_TODAS] + sorted(df["categoria"].unique())
     categoria_selecionada = st.selectbox(
         "Selecione uma categoria:", categorias
     )
 
-    # Filtrar o dataframe
-    df_filtrado = df[df["categoria"] == categoria_selecionada]
+    # Filtrar o dataframe.
+    # O .copy() é obrigatório: sem ele, as colunas criadas adiante seriam
+    # gravadas numa fatia do DataFrame original, o que dispara
+    # SettingWithCopyWarning e não garante que a escrita aconteça.
+    if categoria_selecionada == OPCAO_TODAS:
+        df_filtrado = df.copy()
+    else:
+        df_filtrado = df[df["categoria"] == categoria_selecionada].copy()
 
     # Criar coluna de receita
     df_filtrado["receita"] = df_filtrado["quantidade"] * df_filtrado["preco"]
@@ -91,15 +106,19 @@ def main():
         st.write(
             f"**Categoria mais vendida:** {categoria_top} ({qtd_categoria_top} unidades)")
 
-        # Receita total
+        # Receita total — o rótulo acompanha o escopo que está sendo exibido
         receita_total = df_filtrado["receita"].sum()
-        st.write(
-            f"**Receita total da categoria selecionada:** R$ {receita_total:,.2f}")
+        escopo = ("da base completa" if categoria_selecionada == OPCAO_TODAS
+                  else f"da categoria {categoria_selecionada}")
+        st.write(f"**Receita total {escopo}:** R$ {receita_total:,.2f}")
 
-        # Ticket médio
-        ticket_medio = df_filtrado["preco"].mean()
+        # Ticket médio = receita total dividida pelo número de vendas.
+        # Não confundir com a média do preço unitário (df["preco"].mean()):
+        # aquela ignora a quantidade vendida em cada venda e responde outra
+        # pergunta — quanto custa um item, não quanto rende uma venda.
+        ticket_medio = receita_total / len(df_filtrado)
         st.write(
-            f"**Ticket médio (preço médio por item):** R$ {ticket_medio:,.2f}")
+            f"**Ticket médio (receita por venda):** R$ {ticket_medio:,.2f}")
 
         # Receita por produto
         st.subheader("💰 Receita por Produto")

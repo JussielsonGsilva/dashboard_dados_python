@@ -34,6 +34,8 @@ dashboard_dados_python/
 
 ### 🔎 **1. Filtro por Categoria**
 Permite selecionar uma categoria e visualizar dados filtrados em tempo real.
+A opção **"Todas as categorias"** é o padrão ao abrir o painel — é ela que
+permite comparar as categorias entre si nos indicadores e nos gráficos.
 
 ### 📄 **2. Aba “Dados”**
 - Visualização dos dados filtrados  
@@ -46,7 +48,7 @@ Permite selecionar uma categoria e visualizar dados filtrados em tempo real.
 - Produto mais vendido  
 - Categoria mais vendida  
 - Receita total  
-- Ticket médio  
+- Ticket médio — receita dividida pelo número de vendas  
 - Receita por produto (tabela)  
 
 ### 📈 **4. Aba “Gráficos”**
