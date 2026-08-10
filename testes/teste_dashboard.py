@@ -8,6 +8,7 @@ Como rodar (a partir da raiz do projeto):
     python -m unittest discover -s testes -v
 """
 import json
+import re
 import unittest
 import warnings
 
@@ -46,6 +47,27 @@ def buscar_indicador(app, prefixo):
         if texto.startswith(prefixo):
             return texto
     return None
+
+
+# Padrão monetário brasileiro: ponto separando milhar, vírgula no decimal.
+# Ex.: "R$ 23.920,00" e "R$ 2.392,00" passam; "R$ 23,920.00" não.
+PADRAO_MOEDA_BR = re.compile(r"R\$ \d{1,3}(\.\d{3})*,\d{2}$")
+
+
+def extrair_valor_monetario(texto):
+    """
+    Lê o número de um texto no formato brasileiro e devolve como float.
+
+    Serve para conferir o valor sem depender da função de formatação do app —
+    o teste refaz a leitura em vez de repetir a implementação.
+
+    @param texto  Trecho contendo algo como 'R$ 23.920,00'
+    @return       Valor como float (23920.0), ou None se não encontrar
+    """
+    encontrado = re.search(r"R\$ ([\d.]+,\d{2})", texto)
+    if encontrado is None:
+        return None
+    return float(encontrado.group(1).replace(".", "").replace(",", "."))
 
 
 def contar_barras(elemento_grafico):
@@ -104,7 +126,43 @@ class TesteTicketMedio(unittest.TestCase):
         app = executar_app(OPCAO_TODAS)
         indicador = buscar_indicador(app, "Ticket médio")
 
-        self.assertIn(f"{esperado:,.2f}", indicador)
+        self.assertEqual(extrair_valor_monetario(indicador), esperado)
+
+
+class TesteFormatoMonetario(unittest.TestCase):
+    """
+    Os valores em reais precisam sair no padrão brasileiro.
+
+    O f-string ':,.2f' do Python produz o padrão americano — "R$ 23,920.00"
+    é lido como vinte e três reais e noventa e dois centavos por quem está
+    acostumado com a vírgula decimal.
+    """
+
+    def teste_receita_total_usa_ponto_no_milhar_e_virgula_no_decimal(self):
+        app = executar_app(OPCAO_TODAS)
+        indicador = buscar_indicador(app, "Receita total")
+
+        # Na base: 23.920,00 — valor com milhar, que expõe a diferença.
+        self.assertRegex(indicador, PADRAO_MOEDA_BR)
+        self.assertEqual(extrair_valor_monetario(indicador), 23920.00)
+
+    def teste_ticket_medio_usa_ponto_no_milhar_e_virgula_no_decimal(self):
+        app = executar_app(OPCAO_TODAS)
+        indicador = buscar_indicador(app, "Ticket médio")
+
+        self.assertRegex(indicador, PADRAO_MOEDA_BR)
+        self.assertEqual(extrair_valor_monetario(indicador), 2392.00)
+
+    def teste_valor_sem_milhar_tambem_sai_no_padrao(self):
+        dados = pd.read_csv(CAMINHO_DADOS)
+        receita_moveis = dados[dados["categoria"] == "Móveis"]
+        esperado = (receita_moveis["quantidade"] * receita_moveis["preco"]).sum()
+
+        app = executar_app("Móveis")
+        indicador = buscar_indicador(app, "Receita total")
+
+        self.assertRegex(indicador, PADRAO_MOEDA_BR)
+        self.assertEqual(extrair_valor_monetario(indicador), esperado)
 
 
 class TesteGraficoPorCategoria(unittest.TestCase):

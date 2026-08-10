@@ -17,6 +17,26 @@ def carregar_dados():
     return df
 
 
+def formatar_moeda(valor):
+    """
+    Formata um valor numérico no padrão monetário brasileiro (R$ 1.234,56).
+
+    O f-string ':,.2f' do Python entrega o padrão americano (1,234.56) —
+    vírgula no milhar e ponto no decimal. Com o símbolo "R$" na frente,
+    "R$ 23,920.00" é lido como vinte e três reais por um leitor brasileiro.
+
+    A troca é feita por um marcador temporário ("#") porque substituir
+    vírgula por ponto e ponto por vírgula em sequência desfaria a primeira
+    substituição. Não usa o módulo `locale`: ele depende de pt_BR.UTF-8
+    instalado no sistema e altera estado global do processo.
+
+    @param valor  Valor numérico a ser formatado
+    @return       Texto no formato 'R$ 1.234,56'
+    """
+    formatado = f"{valor:,.2f}".replace(",", "#").replace(".", ",").replace("#", ".")
+    return f"R$ {formatado}"
+
+
 def main():
     st.title("Painel de Análise de Dados")
     st.write("Painel profissional em Python com Streamlit.")
@@ -110,7 +130,7 @@ def main():
         receita_total = df_filtrado["receita"].sum()
         escopo = ("da base completa" if categoria_selecionada == OPCAO_TODAS
                   else f"da categoria {categoria_selecionada}")
-        st.write(f"**Receita total {escopo}:** R$ {receita_total:,.2f}")
+        st.write(f"**Receita total {escopo}:** {formatar_moeda(receita_total)}")
 
         # Ticket médio = receita total dividida pelo número de vendas.
         # Não confundir com a média do preço unitário (df["preco"].mean()):
@@ -118,7 +138,7 @@ def main():
         # pergunta — quanto custa um item, não quanto rende uma venda.
         ticket_medio = receita_total / len(df_filtrado)
         st.write(
-            f"**Ticket médio (receita por venda):** R$ {ticket_medio:,.2f}")
+            f"**Ticket médio (receita por venda):** {formatar_moeda(ticket_medio)}")
 
         # Receita por produto
         st.subheader("💰 Receita por Produto")
